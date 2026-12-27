@@ -12,6 +12,8 @@
     <h1>VESPER <span>TD</span></h1>
     <div id="art"></div>
     <div id="actions"><button id="solo" class="primary">Start Game</button><button id="host">Host Game</button><button id="join">Join Game</button></div>
+    <button class="openSettings">Settings</button>
+    <p id="audioHint">Click anywhere or press a key for menu music</p>
     <div id="lan" hidden>
       <p id="instructions"></p>
       <form id="connect"><input id="address" placeholder="Host IP:8080" aria-label="Host IP" required><button>Join</button></form>
@@ -38,9 +40,11 @@
 </header>
 <section id="wavePanel"><div><small id="mode">SURVIVAL</small><strong id="wave">WAVE 01</strong></div>
   <button id="start" class="primary"></button>
+  <button id="speed" title="Fast forward: cycle game speed"></button>
 </section>
 <div id="hint"></div>
 <div id="camera">
+  <button class="openSettings" title="Settings" aria-label="Settings">&#9881;</button>
   <button id="sound" title="Toggle audio" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
   <button id="home" title="Center on core (Space)">&#8982;</button>
   <button id="plus" title="Zoom in">+</button>
@@ -94,7 +98,19 @@
   </div>
 </section>
 <section id="roster" class="panel" hidden><div class="rail"><small>LIVE TELEMETRY</small><button data-close="roster">&times;</button></div><div class="body" id="ranking"></div></section>
-<div id="summary" hidden><div><small id="result"></small><h1 id="title"></h1><p id="score"></p><button id="again" class="primary">New run</button> <button class="exit">Main menu</button></div></div>
+<div id="summary" hidden><div><small id="result"></small><h1 id="title"></h1><p id="score"></p><button id="again" class="primary">New run</button> <button class="openSettings">Settings</button> <button class="exit">Main menu</button></div></div>
+<dialog id="audioSettings" aria-labelledby="settingsTitle">
+  <form method="dialog">
+    <div class="row"><small id="settingsTitle">SETTINGS // AUDIO</small><button aria-label="Close settings">&times;</button></div>
+    <label for="masterVolume">Master <output for="masterVolume"></output></label>
+    <input id="masterVolume" type="range" min="0" max="100" value="100">
+    <label for="musicVolume">Music <output for="musicVolume"></output></label>
+    <input id="musicVolume" type="range" min="0" max="100" value="100">
+    <label for="effectsVolume">Sound effects <output for="effectsVolume"></output></label>
+    <input id="effectsVolume" type="range" min="0" max="100" value="100">
+    <button class="primary">Done</button>
+  </form>
+</dialog>
 <div id="toast" role="status" hidden></div>
 <script src="sim.js"></script>
 <script src="three.min.js"></script>
@@ -102,6 +118,7 @@
 <script src="circuits.js"></script>
 <script src="fog.js"></script>
 <script src="world.js"></script>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

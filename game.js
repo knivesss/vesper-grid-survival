@@ -5,7 +5,7 @@ const colorFields=['color','secondary','circuit','panels'];
 const families = Sim.families;
 let state, id=0, socket, addresses=[], lastPacket=0, lost=false;
 let selected=null, placing=null, cursor=null, z=4;
-let lastDetails='', lastColor='', toastTimeout, audio, muted=false;
+let lastDetails='', lastColor='', toastTimeout, audio, sound, muted=false;
 const me=()=>state?.players[id];
 const host=()=>id===0;
 const fixed=n=>+n.toFixed(1);
@@ -15,34 +15,63 @@ function notice(text) {
   clearTimeout(toastTimeout);
   toastTimeout=setTimeout(()=>$('toast').hidden=true,2600);
 }
-function tone(hz,end,duration,volume) {
-  if(!audio || muted) return;
-  const osc=audio.createOscillator(), amp=audio.createGain(), t=audio.currentTime;
-  osc.type='triangle';
-  osc.frequency.setValueAtTime(hz,t);
-  osc.frequency.exponentialRampToValueAtTime(end,t+duration);
-  amp.gain.setValueAtTime(volume,t);
-  amp.gain.exponentialRampToValueAtTime(.0001,t+duration);
-  osc.connect(amp).connect(audio.destination);
-  osc.start();osc.stop(t+duration);
+const volumeControls=document.querySelectorAll('#audioSettings input');
+for(const button of document.querySelectorAll('.openSettings')) button.onclick=()=>{
+  keys.clear();
+  $('audioSettings').showModal();
+};
+for(const slider of volumeControls) {
+  const key='vesper.'+slider.id;
+  const output=document.querySelector(`output[for="${slider.id}"]`);
+  try {
+    const saved=localStorage.getItem(key);
+    if(saved!==null) slider.value=saved;
+  } catch(error) {
+    console.warn('Cannot load audio settings',error);
+  }
+  slider.oninput=()=>{
+    output.value=slider.value+'%';
+    sound?.setVolume(slider.id,slider.valueAsNumber/100);
+  };
+  slider.oninput();
+  slider.onchange=()=>{
+    try {
+      localStorage.setItem(key,slider.value);
+    } catch(error) {
+      console.warn('Cannot save audio settings',error);
+    }
+    if(slider.id!=='musicVolume') sound?.confirm();
+  };
 }
-document.addEventListener('pointerdown',()=>{
-  if(!audio && window.AudioContext) audio=new AudioContext();
+function syncSound() {
+  let track=null;
+  if(!state||state.lobby) track='menu';
+  else if(!state.paused&&!state.over) track=state.running?'combat':'build';
+  sound?.sync(muted||document.hidden||lost,track);
+}
+function unlockSound() {
+  if(!audio && window.AudioContext) {
+    audio=new AudioContext();
+    $('audioHint').style.visibility='hidden';
+    sound=createSoundEngine(audio,Object.fromEntries(Array.from(volumeControls,slider=>[slider.id,slider.valueAsNumber/100])));
+    syncSound();
+  }
   if(audio?.state==='suspended') audio.resume();
-});
+}
+document.addEventListener('pointerdown',unlockSound);
+document.addEventListener('keydown',unlockSound);
+document.addEventListener('visibilitychange',syncSound);
 $('sound').onclick=()=>{
   muted=!muted;
   $('sound').classList.toggle('muted',muted);
-  tone(360,700,.15,.08);
+  syncSound();
+  sound?.confirm();
 };
 function consume() {
   const events=state.effects;
   if(!events.length) return;
   World.effects(events);
-  if(events.some(e=>e.type==='destroy')) tone(250,22,.52,.2);
-  else if(events.some(e=>e.type==='attack')) tone(116,55,.12,.09);
-  else if(events.some(e=>e.type==='death')) tone(180,28,.21,.11);
-  else tone(620,90,.085,.036);
+  sound?.effects(events);
   events.length=0;
 }
 function resetView() {
@@ -70,7 +99,7 @@ function send(a) {
     const error=Sim.command(state,id,a);
     if(error) return notice(error);
   }
-  tone(380,760,.12,.055);
+  sound?.confirm();
   update();
 }
 function network(role) {
@@ -105,6 +134,7 @@ function network(role) {
   };
   socket.onclose=()=>{
     lost=true;
+    syncSound();
     notice('Disconnected. Reload to reconnect.');
     $('hint').textContent=$('instructions').textContent=$('connection').textContent='Disconnected. Reload to reconnect.';
   };
@@ -338,6 +368,7 @@ function screens(p) {
   }
 }
 function update() {
+  syncSound();
   const p=me();
   screens(p);
   if(state.lobby) {
@@ -375,6 +406,10 @@ function update() {
   $('wave').textContent='WAVE '+String(state.wave||1).padStart(2,'0');
   $('start').textContent=host()?(state.running?'Pause':'Start wave  \u25B6'):(state.running?state.kills+' kills':'Awaiting host');
   $('start').disabled=!host();
+  $('speed').disabled=!host();
+  $('speed').textContent=`\u23E9 ${state.speed}\u00D7`;
+  $('speed').setAttribute('aria-label',`Game speed ${state.speed}x${host()?', click to cycle':', host controlled'}`);
+  $('speed').classList.toggle('active',state.speed>1);
   const eliminated=!p.hp&&!watching&&!state.over&&!state.paused;
   $('summary').hidden=!state.over&&!state.paused&&!eliminated;
   $('result').textContent=state.over?'CORE OFFLINE':'SIMULATION SUSPENDED';
@@ -407,6 +442,7 @@ function update() {
   details();
 }
 $('start').onclick=()=>send({type:state.running?'pause':'start'});
+$('speed').onclick=()=>send({type:'speed'});
 $('again').onclick=()=>{
   if(!state.over&&!state.paused&&!me().hp) { watching=true;home();update(); }
   else send({type:state.over?'restart':'pause'});
@@ -451,6 +487,10 @@ function rotateWall() {
   placing=placing==='wall'?'wallY':'wall';
 }
 onkeydown=e=>{
+  if($('audioSettings').open) {
+    if(e.code==='Escape') $('audioSettings').close();
+    return;
+  }
   if(e.target.tagName==='INPUT'||!state||state.lobby) return;
   if(e.code==='KeyR'&&!e.repeat&&Sim.isWall(placing)) rotateWall();
   if(e.code==='Space') {e.preventDefault();home();}
@@ -469,7 +509,7 @@ function loop(now) {
   prev=now;
   if(state&&!lost&&!state.lobby) {
     if(solo&&state.running&&!state.over&&!state.paused) {
-      elapsed+=dt;
+      elapsed+=dt*state.speed;
       while(elapsed>=50) {
         for(const e of state.enemies) { e.dx=e.x;e.dy=e.y; }
         Sim.tick(state);

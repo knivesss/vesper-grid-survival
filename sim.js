@@ -258,7 +258,7 @@ var Sim = (() => {
     return {
       players: [], buildings: [],
       enemies: [], effects: [], wave: 0, nextWave: 0, time: 0, frame: 0,
-      kills: 0, running: false, over: false, nextId: 0
+      kills: 0, running: false, over: false, nextId: 0, speed: 1
     };
   }
 
@@ -463,6 +463,11 @@ var Sim = (() => {
     if (s.over) return 'Game over';
     if (!action) return 'Invalid command';
     const { type, kind, x, y, branch, energy } = action;
+    if (type === 'speed') {
+      if (id !== 0) return 'Only the host can change speed';
+      s.speed = s.speed === 8 ? 1 : s.speed * 2;
+      return '';
+    }
     if(!p.hp) return 'Core offline';
     if (type === 'start') {
       if (s.running) return 'Already running';

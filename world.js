@@ -6,7 +6,8 @@ const World = (() => {
   const g = floor.getContext('2d');
   let fog=Fog.create(ctx), visionKey;
   const camera = { x: 0, y: 0, zoom: 1 };
-  const shades = ['#ff101c', '#ff7833', '#ec47ff', '#ffbd39', '#ef1842', '#ff694f'];
+  const virusColor = '#ff101c';
+  const virusSizes = [.74,.61,.93,.63,1.08,1.46];
   const resources={
     source:{color:'#ffad36',secondary:'#ffe599'},
     tech:{color:'#ae70ff',secondary:'#e1aaff'}
@@ -473,31 +474,6 @@ const World = (() => {
     objects.sort((a,b)=>a.x+a.y-b.x-b.y);
   }
 
-  function virus(kind) {
-    const image=document.createElement('canvas');
-    image.width=image.height=128;
-    const c=image.getContext('2d'), color=shades[kind];
-    c.translate(64,64);
-    const glow=c.createRadialGradient(0,0,5,0,0,64);
-    glow.addColorStop(0,color); glow.addColorStop(.4,color+'99'); glow.addColorStop(1,color+'00');
-    c.fillStyle=glow; c.fillRect(-64,-64,128,128);
-    const n=[8,5,6,4,10,12][kind];
-    for(let i=0;i<n;i++) {
-      c.rotate(tau/n);
-      line(c,[[0,0],[0,42]],'#29122d',7);
-      line(c,[[0,18],[0,42]],color,3);
-      c.fillStyle='#ffdab9'; c.fillRect(-2,39,4,4);
-      c.beginPath(); c.moveTo(0,0); c.lineTo(-16,22); c.lineTo(0,31); c.lineTo(14,22);
-      c.closePath(); c.fillStyle=i%2?'#541936':'#862756'; c.fill();
-      c.strokeStyle=color; c.lineWidth=2; c.stroke();
-    }
-    c.fillStyle='#240f30'; c.beginPath(); c.arc(0,0,17,0,tau); c.fill();
-    c.shadowColor=color;c.shadowBlur=10;
-    c.fillStyle=color; c.fillRect(-14,-7,28,14);
-    c.fillStyle='#fff'; c.fillRect(-9,-3,18,5);
-    return image;
-  }
-  const viruses=shades.map((_,i)=>i===0?null:virus(i));
   const glows=new Map();
   function glow(x,y,r,color) {
     if(!glows.has(color)) {
@@ -566,9 +542,9 @@ const World = (() => {
     for(const e of s.enemies) {
       const ex=e.x+(e.dx||0)*blend,ey=e.y+(e.dy||0)*blend;
       if(fog.state(ex,ey)!==2) continue;
-      if(showDetails) drawRoute(ex,ey,now,shades[e.kind]);
+      if(showDetails) drawRoute(ex,ey,now,virusColor);
       const [x,y]=project(ex,ey);
-      const size=u*([.74,.61,.93,.63,1.08,1.46][e.kind]);
+      const size=u*virusSizes[e.kind];
       if(x<-size||x>w+size||y<-size||y>h+size) {
         const dx=x-w/2,dy=y-h/2;
         const angle=Math.atan2(dy,dx),sector=Math.round(angle*12);
@@ -576,29 +552,26 @@ const World = (() => {
           incoming.add(sector);
           const scale=Math.min((w/2-16)/Math.abs(dx),Math.max(30,h/2-92)/Math.abs(dy));
           const a=w/2+dx*scale,b=h/2+dy*scale;
-          glow(a,b,15,shades[e.kind]);
+          glow(a,b,15,virusColor);
           line(ctx,[[a-9*Math.cos(angle+.6),b-9*Math.sin(angle+.6)],[a,b],
-            [a-9*Math.cos(angle-.6),b-9*Math.sin(angle-.6)]],shades[e.kind],2);
+            [a-9*Math.cos(angle-.6),b-9*Math.sin(angle-.6)]],virusColor,2);
         }
         continue;
       }
       const lift=Math.sin(now*.006+e.id)*size*.038;
-      if(e.kind===0) {
-        const cy=y-size*.3+lift;
-        glow(x,cy,size*.62,shades[0]);
-        Hardware.draw('virus',shades[0],null,null,x,cy,size*.54,now+e.id*340);
-      }
-      visible.push({e,x,y,size,lift});
+      const cy=y-size*.3+lift;
+      glow(x,cy,size*.62,virusColor);
+      Hardware.drawVirus(e.kind,virusColor,x,cy,size*.54,now+e.id*340);
+      visible.push({e,x,cy,size});
     }
     return visible;
   }
   function combat(s,now,visible) {
-    for(const {e,x,y,size,lift} of visible) {
-      if(e.kind!==0) ctx.drawImage(viruses[e.kind],x-size/2,y-size*.67+(u>25?lift:0),size,size);
+    for(const {e,x,cy,size} of visible) {
       if(e.hp<e.maxHp && u>28) {
-        const top=y-size*(e.kind===0?.76:.58);
+        const top=cy-size*(e.kind===5?.53:.46)-3;
         ctx.fillStyle='#140b23';ctx.fillRect(x-size*.3,top,size*.6,3);
-        ctx.fillStyle=shades[e.kind];ctx.fillRect(x-size*.3,top,size*.6*e.hp/e.maxHp,2);
+        ctx.fillStyle=virusColor;ctx.fillRect(x-size*.3,top,size*.6*e.hp/e.maxHp,2);
       }
     }
     ctx.globalCompositeOperation='lighter';
@@ -608,7 +581,7 @@ const World = (() => {
       const age=(now-e.stamp)/165, family=Math.floor(e.kind/3);
       const [x,y]=project(e.x,e.y), [a,b]=project(e.tx,e.ty);
       const attack=e.type==='attack';
-      const color=attack?shades[e.kind]:s.players[e.owner].secondary;
+      const color=attack?virusColor:s.players[e.owner].secondary;
       ctx.globalAlpha=1-age;
       const end=b-u*(attack?.39:creepLift);
       glow(a,end,u*.62,color);
@@ -639,7 +612,7 @@ const World = (() => {
       const age=(now-e.stamp)/510, [x,y]=project(e.x,e.y);
       ctx.globalAlpha=(1-age)**2;
       const big=e.kind===5||e.type==='destroy',size=u*(big?2:1);
-      const color=e.type==='destroy'?'#ffffff':shades[e.kind];
+      const color=e.type==='destroy'?'#ffffff':virusColor;
       glow(x,y,size*1.3,color);
       ellipse(ctx,x,y,size*(age+.15),color,3);
       for(let i=0;i<(big?32:12);i++) {

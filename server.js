@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const Sim = require('./sim.js');
 
-const files = new Set(['index.html', 'style.css', 'sim.js', 'three.min.js', 'hardware.js', 'circuits.js', 'fog.js', 'world.js', 'game.js']);
+const files = new Set(['index.html', 'style.css', 'sim.js', 'three.min.js', 'hardware.js', 'circuits.js', 'fog.js', 'world.js', 'audio.js', 'game.js']);
 const server = http.createServer((req, res) => {
   const file = req.url === '/' ? 'index.html' : req.url.slice(1);
   if (!files.has(file)) return res.writeHead(404).end();
@@ -86,7 +86,7 @@ sockets.on('connection', (ws, req) => {
       if(!game.running) return error('No active wave');
       paused = !paused;
     } else {
-      if (!['deploy','switch','build', 'sell', 'upgrade', 'start'].includes(a.type)) return error('Unknown order');
+      if (!['deploy','switch','build', 'sell', 'upgrade', 'start', 'speed'].includes(a.type)) return error('Unknown order');
       if(a.type==='start') for(const entry of seats.values()) {
         const p=game.players[entry.id];
         if(!entry.ws&&!p.type) p.hp=0;
@@ -107,14 +107,14 @@ setInterval(() => {
   const clients = [...sockets.clients].filter(ws => ws.seat && ws.readyState === 1);
   if (!clients.length) return;
   if (game.running && !paused && !game.over && (!game.players[0].hp || clients.some(ws => ws.seat.id === 0))) {
-    Sim.tick(game);
+    for (let i = 0; i < game.speed; i++) Sim.tick(game);
     dirty = true;
   }
   if (++frame % 2 || !dirty) return;
   const { players, buildings, wave, time, kills, running, over, nextWave, effects } = game;
   const enemies = game.enemies.map(e => [e.id, Math.round(e.x * 100), Math.round(e.y * 100), e.kind, Math.ceil(e.hp), e.maxHp]);
   const packet = JSON.stringify({ players, buildings, wave, time, lobby, kills, running, over, nextWave, fieldRadius:game.fieldRadius,
-    effects, enemies, paused, online: clients.map(ws => ws.seat.id) });
+    effects, enemies, paused, speed: game.speed, online: clients.map(ws => ws.seat.id) });
   for (const ws of clients) if (ws.bufferedAmount < 524288) ws.send(packet);
   effects.length = 0;
   dirty = false;

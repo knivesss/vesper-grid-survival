@@ -12,6 +12,16 @@ To enable Pages, open the repository's **Settings → Pages**, choose **Deploy f
 
 Open `index.html` in a browser and choose **Start Game**, or serve the files from any static web server.
 
+Use the fast-forward button beside **Start wave** or **Pause** to cycle through 1x, 2x, 4x, and 8x. Only the host can change multiplayer speed. New runs start at 1x.
+
+Click anywhere or press a key to start the 50 BPM menu theme, with warm chords and soft bells. It continues in the LAN lobby and crossfades into a 60 BPM ambient track during core placement and building. Starting the first wave brings in a 72 BPM techno variation with pulsing bass and glitch fills. Music fades out on pause or game over. All audio is synthesized in the browser, and the speaker button toggles all audio.
+
+Open **Settings** on the main or pause menu, or use the gear beside the speaker during play. Master, Music, and Sound effects sliders adjust the mix immediately and save locally in your browser. Opening settings does not pause a live wave.
+
+Waves use six translucent red 3D viruses: Diamond (standard), Needle (runner), Cell (tank), Fragment (swarm), Helix (elite), and Singularity (boss). Swarm waves start on wave 3 and repeat every five waves. A boss leads every fifth wave.
+
+Virus deaths sound like cracking crystal followed by a digital stutter and a bass pulse. Fragments give a short, high click, while Singularities ring out lower and longer. Explosive shots and structure losses retain their boom.
+
 ## LAN multiplayer
 
 Install Node.js, then run:

@@ -60,6 +60,13 @@ test('two clients share builds and waves, but only the host controls the run', {
   guest.send({ type: 'build', kind: 'wallY', x: 2.5, y: 0 });
   const placed = await host.receive(p => p.buildings?.some(b => b.kind === 'wallY'));
   assert.equal(placed.buildings.find(b => b.kind === 'wallY').x, 2.5);
+  assert.equal(placed.speed, 1);
+  guest.send({ type: 'speed' });
+  assert.match((await guest.receive(p => p.error)).error, /host/i);
+  for (const speed of [2, 4, 8, 1, 2]) {
+    host.send({ type: 'speed' });
+    await guest.receive(p => p.speed === speed);
+  }
   host.send({ type: 'start' });
   const active = await guest.receive(p => p.enemies?.length);
   assert.equal(active.wave, 1);
@@ -79,5 +86,6 @@ test('two clients share builds and waves, but only the host controls the run', {
   assert.equal(reset.players[1].secondary, '#fedcba');
   assert.equal(reset.players[1].circuit, '#64f3aa');
   assert.equal(reset.paused, false);
+  assert.equal(reset.speed, 1);
   assert.ok(reset.lobby);
 });

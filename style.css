@@ -29,6 +29,7 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
 #pilotName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #pilot i{display:block;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--primary) 36%,var(--secondary) 36% 64%,var(--circuit) 64%);box-shadow:0 0 10px var(--accent);flex:none}
 #wavePanel{top:90px;left:16px;padding:12px 14px;gap:20px}
+#speed{width:62px;margin-left:-12px;padding:10px 4px}
 small{font:bold 11px Consolas,monospace;color:var(--muted);letter-spacing:1.6px}
 #wave{display:block;color:white;margin-top:3px;font:bold 20px Consolas,monospace}
 #camera{right:16px;bottom:18px;padding:4px;display:grid;gap:3px}
@@ -70,7 +71,19 @@ label input{margin:7px 0 18px}
 #toast{top:30%;border-color:#ff947c;z-index:1000}
 #summary{inset:0;z-index:999;display:grid;place-items:center;background:#080808bd;text-align:center}
 h1{font:900 italic clamp(28px,6vw,72px) Arial;letter-spacing:-.05em;margin:12px}
-.front>:not(#menu):not(#toast),.deploy header,.deploy #wavePanel{display:none}
+.front>:not(#menu):not(#toast):not(#audioSettings),.deploy header,.deploy #wavePanel{display:none}
+#intro .openSettings{margin-top:12px}
+#audioHint{font-size:12px;color:var(--muted)}
+#audioSettings{width:min(340px,94vw);padding:20px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px}
+#audioSettings::backdrop{background:#03070bbd}
+#audioSettings form{display:block}
+#audioSettings .row,#audioSettings label{display:flex;justify-content:space-between;align-items:center}
+#audioSettings .row{margin-bottom:20px}
+#audioSettings .row button{padding:4px 9px;font-size:18px}
+#audioSettings small,#audioSettings output{color:var(--accent)}
+#audioSettings output{font:14px Consolas,monospace}
+#audioSettings input{accent-color:var(--accent);cursor:pointer;padding:0;margin:8px 0 20px}
+#audioSettings .primary{width:100%}
 #menu{inset:0;display:grid;place-items:center;overflow:auto;text-align:center;background:radial-gradient(ellipse at center,#12333899,transparent 70%),linear-gradient(30deg,#21323544 1px,transparent 1px),linear-gradient(-30deg,#21323544 1px,transparent 1px),#060a10;background-size:auto,44px 26px,44px 26px,auto}
 #intro,#lobby{padding:24px;width:min(560px,100vw)}
 #menu small,#menu h1 span,a{color:var(--accent)}
@@ -103,7 +116,9 @@ h1{font:900 italic clamp(28px,6vw,72px) Arial;letter-spacing:-.05em;margin:12px}
   header{top:5px;left:5px;right:5px;height:48px}
   nav button,#pilot{width:28px;padding:0}
   #wavePanel,#inspect,#profile,#help,#roster{top:60px}
-  #wavePanel{padding:6px;left:5px}
+  #wavePanel{padding:6px;left:5px;gap:7px}
+  #speed{margin-left:0}
+  #start{padding:12px 8px}
   #dock{width:calc(100vw - 10px);left:5px;bottom:5px}
   #cards{grid-auto-columns:minmax(80px,1fr)}
   #camera{bottom:146px;right:5px}

@@ -28,10 +28,12 @@ const Hardware = (() => {
     transparent:true,depthWrite:false,
     uniforms:{clock:{value:0}},
     vertexShader:`
-      varying vec3 tint, localPoint, viewNormal;
+      attribute vec3 edgeCoord;
+      varying vec3 tint, localPoint, viewNormal, edgePoint;
       void main() {
         tint=instanceColor;
         localPoint=position;
+        edgePoint=edgeCoord;
         #include <beginnormal_vertex>
         #include <defaultnormal_vertex>
         viewNormal=normalize(transformedNormal);
@@ -40,12 +42,11 @@ const Hardware = (() => {
       }`,
     fragmentShader:`
       uniform float clock;
-      varying vec3 tint, localPoint, viewNormal;
+      varying vec3 tint, localPoint, viewNormal, edgePoint;
       void main() {
         vec3 n=normalize(viewNormal);
         float rim=pow(1.0-abs(n.z),2.0);
-        // On a unit octahedron every edge lies on a coordinate plane.
-        vec3 p=abs(localPoint);
+        vec3 p=abs(edgePoint);
         float edge=min(p.x,min(p.y,p.z));
         float wire=1.0-smoothstep(.008,.049,edge);
         float sweep=pow(.5+.5*cos(localPoint.y*9.0-clock),8.0);
@@ -55,14 +56,32 @@ const Hardware = (() => {
         #include <colorspace_fragment>
       }`
   });
+  // One barycentric coordinate vanishes on each edge of a triangular face.
+  function faceted(shape) {
+    const edges=new Float32Array(shape.attributes.position.count*3);
+    for(let i=0;i<edges.length;i+=9) edges[i]=edges[i+4]=edges[i+8]=1;
+    shape.setAttribute('edgeCoord',new T.BufferAttribute(edges,3));
+    return shape;
+  }
+  const strand=Array.from({length:17},(_,i)=>{
+    const a=i*tau/16;
+    return new T.Vector3(.36*Math.cos(a),i/8-1,.36*Math.sin(a));
+  });
+  const helix=new T.TubeGeometry(new T.CatmullRomCurve3(strand),16,.135,3).toNonIndexed();
+  helix.computeVertexNormals();
   const shapes={
     box:new T.BoxGeometry(),
     gem:new T.OctahedronGeometry(1),
+    cell:faceted(new T.IcosahedronGeometry(1)),
+    shard:faceted(new T.TetrahedronGeometry(1)),
+    helix:faceted(helix),
     ball:new T.SphereGeometry(1,16,10),
     ring:new T.TorusGeometry(1,.085,8,32),
     hoop:new T.TorusGeometry(1,.18,8,32),
     cone:new T.ConeGeometry(1,1,8)
   };
+  // Keep the original coordinate-plane highlights on diamonds and power orbs.
+  for(const shape of [shapes.gem,shapes.ball]) shape.setAttribute('edgeCoord',shape.attributes.position);
   for(const n of [6,8,12,24]) shapes[n]=new T.CylinderGeometry(1,1,1,n);
 
   // A single depth buffer for every component. Batch by shape and finish, not by tower.
@@ -550,19 +569,69 @@ const Hardware = (() => {
       box(accent,0,96,0,50,5,58,powered);
     }
   }
-  function draw(kind,color,secondary,path,x,y,r,time,angle,kick,charge=1,contacts,pitchUnit,opacity=1,circuit=color,model,type,panels) {
+  function place(x,y,r,stretch,opacity) {
     const scale=r/100;
-    root.makeScale(scale,scale/rise*(kind==='relay'?relayStretch:1),scale);
+    root.makeScale(scale,scale/rise*stretch,scale);
     root.setPosition(x-width/2,0,(y-screenHeight/2)/tilt);
     parent=root;dim=opacity;
+    return scale;
+  }
+  function drawVirus(kind,color,x,y,r,time) {
+    place(x,y,r,1,1);
+    dormant=false;
+    const t=time*.001;
+    switch(kind) {
+      case 0: // Diamond
+        crystal(color,0,0,0,43,63,t*1.5);
+        break;
+      case 1: { // Needle
+        const a=.45*Math.sin(t*2);
+        crystal(color,0,0,0,23,79,t*2);
+        for(const side of [-1,1]) {
+          crystal(color,side*24*Math.cos(a),-14,-side*24*Math.sin(a),14,46,a,side*.41);
+        }
+        break;
+      }
+      case 2: { // Cell
+        const radius=48+3*Math.sin(t*3);
+        part('cell',color,0,0,0,23,23,23,true,0,-t);
+        part('cell',color,0,0,0,radius,radius,radius,energy,0,t*.55);
+        for(let i=0;i<8;i++) {
+          const a=i*tau/8+t*.55;
+          part('gem',color,radius*Math.sin(a),0,radius*Math.cos(a),11,22,11,energy,tau/4,a);
+        }
+        for(const side of [-1,1]) part('gem',color,0,side*radius,0,12,22,12,energy,0,t);
+        break;
+      }
+      case 3: // Fragment
+        for(let i=0;i<3;i++) {
+          const a=i*tau/3+t*.75, dx=34*Math.cos(a), dy=33*Math.sin(a);
+          part('shard',color,dx,dy,0,13,13,13,true,t+i,a);
+          part('shard',color,dx,dy,0,32,32,32,energy,t+i,a);
+        }
+        break;
+      case 4: // Helix
+        for(const turn of [0,Math.PI]) part('helix',color,0,0,0,81,66,81,energy,0,t*1.4+turn);
+        crystal(color,0,0,0,13,25,-t);
+        break;
+      case 5: // Singularity
+        crystal(color,0,0,0,35,54,-t);
+        part('cell',color,0,0,0,54,56,54,energy,.4,t*.52);
+        for(let i=0;i<6;i++) {
+          const a=i*tau/6-t*.64;
+          part('shard',color,76*Math.cos(a),58*Math.sin(a),-23*Math.sin(a),17,20,17,energy,a,t);
+        }
+        break;
+    }
+  }
+  function draw(kind,color,secondary,path,x,y,r,time,angle,kick,charge=1,contacts,pitchUnit,opacity=1,circuit=color,model,type,panels) {
+    const scale=place(x,y,r,kind==='relay'?relayStretch:1,opacity);
     dormant=(kind==='source'||kind==='tech')&&charge===0;
     if(dormant) {
       color='#606060';
       secondary='#898989';
     }
-    if(kind==='virus') {
-      crystal(color,0,0,0,43,63,time*.0015);
-    } else if(kind==='microchip'||kind==='microcap') {
+    if(kind==='microchip'||kind==='microcap') {
       microComponent(kind,color);
     } else if(Sim.isWall(kind)) {
       rotate(kind==='wall'?tau/8:3*tau/8);
@@ -580,5 +649,5 @@ const Hardware = (() => {
       else infrastructure(kind,color,secondary,time,type);
     }
   }
-  return {begin,draw,finish,height,barrels,relayStretch,coreHeight};
+  return {begin,draw,drawVirus,finish,height,barrels,relayStretch,coreHeight};
 })();
