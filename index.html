@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vesper // Grid Survival</title>
+<link rel="stylesheet" href="style.css">
+<body class="front">
+<canvas id="field" aria-label="Defense grid"></canvas>
+<section id="menu">
+  <div id="intro">
+    <small>GRID SURVIVAL &nbsp; // &nbsp; TOWER DEFENSE</small>
+    <h1>VESPER <span>TD</span></h1>
+    <div id="art"></div>
+    <div id="actions"><button id="solo" class="primary">Start Game</button><button id="host">Host Game</button><button id="join">Join Game</button></div>
+    <div id="lan" hidden>
+      <p id="instructions"></p>
+      <form id="connect"><input id="address" placeholder="Host IP:8080" aria-label="Host IP" required><button>Join</button></form>
+      <button id="back">Back</button>
+    </div>
+  </div>
+  <div id="lobby" hidden><small>VESPER // LAN LOBBY</small><p id="connection"></p>
+    <div id="players"></div><div id="settings"></div>
+    <button id="launch" class="primary">Start Game</button><button class="exit">Leave</button>
+  </div>
+</section>
+<section id="deploy" class="panel" hidden><small>01 / SELECT CORE &nbsp; &middot; &nbsp; 02 / CLICK FLAT GROUND</small><div id="cores"></div></section>
+<header>
+  <div class="brand"><i></i>VESPER <span>TD</span></div>
+  <div class="meter core" title="Core integrity"><b>&#9829;</b><span id="health"></span><progress id="bar"></progress></div>
+  <div class="meter power" id="energy" title="Energy / capacity and net income after conversion, upkeep and recent shots"></div>
+  <div class="meter tech" title="Technology from caches"><b>&#9670;</b><span id="tech"></span></div>
+  <div class="meter" title="Towers / CPU limit"><b>&#9638;</b><span id="slots"></span></div>
+  <nav>
+    <button data-window="roster" title="Player DPS" aria-label="Player DPS"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0V7h3v13z"/></svg></button>
+    <button data-window="help" title="How to play">?</button>
+    <button data-window="profile" title="Player color and multiplayer" id="pilot"><i></i><span id="pilotName">Pilot</span></button>
+  </nav>
+</header>
+<section id="wavePanel"><div><small id="mode">SURVIVAL</small><strong id="wave">WAVE 01</strong></div>
+  <button id="start" class="primary"></button>
+</section>
+<div id="hint"></div>
+<div id="camera">
+  <button id="sound" title="Toggle audio" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+  <button id="home" title="Center on core (Space)">&#8982;</button>
+  <button id="plus" title="Zoom in">+</button>
+  <button id="minus" title="Zoom out">&minus;</button>
+</div>
+<section id="dock" class="panel">
+  <div class="rail"><small>INFRASTRUCTURE &nbsp; / &nbsp; DEFENSE ARRAYS</small><button data-close="dock" aria-label="Close build menu">&times;</button></div>
+  <div id="cards"></div>
+</section>
+<button id="reopen" class="primary" hidden>+ BUILD</button>
+<section id="outputs" class="panel" hidden><div class="rail"><small></small><button data-close="outputs">&times;</button></div><div class="body"></div></section>
+<section id="inspect" class="panel" hidden><div class="rail"><small>STRUCTURE</small><button data-close="inspect">&times;</button></div>
+  <div id="details"></div>
+</section>
+<section id="profile" class="panel" hidden>
+  <div class="rail"><small>PLAYER LINK</small><button data-close="profile">&times;</button></div>
+  <div class="body">
+    <label>Callsign<input id="name" maxlength="16" autocomplete="off"></label>
+    <div id="swatches">
+      <label for="color">Primary · Grid</label>
+      <input type="color" id="color"><input id="colorHex" aria-label="Primary hex" maxlength="7" required pattern="#?[a-fA-F0-9]{6}" placeholder="#42ffef">
+      <label for="secondary">Secondary · FX</label>
+      <input type="color" id="secondary"><input id="secondaryHex" aria-label="Secondary hex" maxlength="7" required pattern="#?[a-fA-F0-9]{6}" placeholder="#ffffff">
+      <label for="circuit">Circuits</label>
+      <input type="color" id="circuit"><input id="circuitHex" aria-label="Circuit hex" maxlength="7" required pattern="#?[a-fA-F0-9]{6}" placeholder="#42ffef">
+      <label for="panels">Core and tower panels</label>
+      <input type="color" id="panels"><input id="panelsHex" aria-label="Panel hex" maxlength="7" required pattern="#?[a-fA-F0-9]{6}" placeholder="#414851">
+    </div>
+    <button class="primary" id="apply">Apply profile</button>
+  </div>
+</section>
+<section id="help" class="panel" hidden>
+  <div class="rail"><small>FIELD MANUAL</small><button data-close="help">&times;</button></div>
+  <div class="body">
+    <h2>Protect the Core</h2>
+    <p>Build before starting. Viruses steer around gaps and each other. They can attack nearby structures and break through barricades.</p>
+    <p><strong>Expand</strong> with relays inside your grid. Reach amber generators for income and violet caches for technology. Select a tower to choose upgrades.</p>
+    <p><strong>Vision</strong> is shared and works without power. Towers reveal territory up to 1.5 times their current firing range. The core, relays, CPUs and capacitors also provide vision. Glowing question marks hint at undiscovered resource sites. Lost territory stays mapped but dim, and viruses disappear outside sight.</p>
+    <p><strong>Generators</strong> supply 3, 6 or 12 generic E/s. Rare 2×2 solar nexuses supply 30 E/s. White traces carry power to your core, which refines it 1:1 and adds 4 E/s.</p>
+    <p><strong>Transformers</strong> charge during waves. Each new output costs twice as much input (2:1, 4:1, 8:1...). Upgrades increase storage and throughput, not efficiency. Keep towers and switched capacitors within five tiles of their transformer or chain relays. Switching discards excess charge.</p>
+    <p>Construction, upkeep and shots use matching energy. Infrastructure uses core energy. In co-op, defend your own core or watch survivors until the last core falls.</p>
+    <p><strong>Placement</strong> snaps to half tiles. Press R or tap Wall again to rotate a one-tile barrier. Viruses detour around walls or breach them if sealed in.</p>
+    <p><strong>Ground markings</strong> highlight connected resource sites, service lanes, and cliff edges. They do not change placement or movement.</p>
+    <p><strong>Floor components</strong> light up in your circuit color when traces reach them. These tiny chips and cylinders are decorative and do not block construction.</p>
+    <p><strong>Terrain</strong> varies by region, from scattered pits to long chasms. Look for routes around large gaps before expanding.</p>
+    <p><strong>Mountains</strong> block building and all creeps, including flyers. Their cyan ridgelines brighten near live circuits.</p>
+    <p><strong>Guard your relays.</strong> If a link is destroyed, reconnect dark structures with a new relay. Shots cost extra beyond upkeep. Capacitors snap to quarter tiles and upgrade to 600, then 900 energy without taking up more space. CPUs add tower slots.</p>
+    <p><strong>Drag</strong> or WASD to pan. Scroll to zoom. Space centers. Right-click or Esc cancels. B toggles build. Drag panel headers to move them.</p>
+    <p>Hold <strong>Shift</strong> to see animated virus routes, resource labels and all attack tower ranges, including the placement preview. Select a core or relay to see its range. While placing a building, one outline shows your combined power coverage.</p>
+    <p>Open your callsign to customize grid, effects, circuits and core and tower panels.</p>
+  </div>
+</section>
+<section id="roster" class="panel" hidden><div class="rail"><small>LIVE TELEMETRY</small><button data-close="roster">&times;</button></div><div class="body" id="ranking"></div></section>
+<div id="summary" hidden><div><small id="result"></small><h1 id="title"></h1><p id="score"></p><button id="again" class="primary">New run</button> <button class="exit">Main menu</button></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="sim.js"></script>
+<script src="three.min.js"></script>
+<script src="hardware.js"></script>
+<script src="circuits.js"></script>
+<script src="fog.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
