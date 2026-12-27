@@ -228,6 +228,43 @@ function thumbnail(kind,type) {
   Hardware.finish(canvas.getContext('2d'));
   return canvas;
 }
+function showTower(kind) {
+  const item=Sim.items[kind], stats=Sim.stats(kind);
+  $('mapBase').innerHTML=`<div><b>${item.name} &middot; ${item.cost} ${item.type}</b>
+    <p>${item.description}</p><em>${stats.damage} damage / ${stats.interval}s &middot; ${stats.range} range
+    <br>${stats.shot} E per shot &middot; ${stats.upkeep} E/s upkeep</em></div>`;
+  $('mapBase').prepend(thumbnail(kind,item.type));
+  const node=(option,path)=>`<div class="mapNode"><small>${path}</small>
+    <b>${option.name}</b> <em>${option.cost} tech</em><p>${option.description}</p></div>`;
+  $('mapPaths').innerHTML=stats.options.map(option=>{
+    const path=option.branch;
+    const leaves=Sim.stats(kind,path).options.map(next=>node(next,path+next.branch));
+    return `<div>${node(option,path)}<div class="finishers">${leaves.join('')}</div></div>`;
+  }).join('');
+}
+function mapChoices(container,labels,select) {
+  const buttons=labels.map((label,i)=>{
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.onclick=()=>{
+      for(const other of buttons) other.setAttribute('aria-pressed',other===button);
+      select(i);
+    };
+    return button;
+  });
+  container.replaceChildren(...buttons);
+  buttons[0].click();
+}
+$('openMap').onclick=()=>{
+  const map=$('towerMap');
+  if(!$('mapFamilies').childElementCount) mapChoices($('mapFamilies'),families,i=>{
+    const type=families[i];
+    map.style.setProperty('--accent',Sim.colors[type]);
+    const kinds=Object.keys(Sim.items).filter(k=>Sim.items[k].type===type).map(Number);
+    mapChoices($('mapTowers'),kinds.map(k=>Sim.items[k].name),j=>showTower(kinds[j]));
+  });
+  map.showModal();
+};
 const infrastructure=['relay','capacitor','cpu','wall','transformer'];
 function highlight() {
   [...$('cards').children].forEach(b=>{
@@ -487,8 +524,9 @@ function rotateWall() {
   placing=placing==='wall'?'wallY':'wall';
 }
 onkeydown=e=>{
-  if($('audioSettings').open) {
-    if(e.code==='Escape') $('audioSettings').close();
+  const dialog=document.querySelector('dialog[open]');
+  if(dialog) {
+    if(e.code==='Escape') dialog.close();
     return;
   }
   if(e.target.tagName==='INPUT'||!state||state.lobby) return;

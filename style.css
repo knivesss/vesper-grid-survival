@@ -71,11 +71,34 @@ label input{margin:7px 0 18px}
 #toast{top:30%;border-color:#ff947c;z-index:1000}
 #summary{inset:0;z-index:999;display:grid;place-items:center;background:#080808bd;text-align:center}
 h1{font:900 italic clamp(28px,6vw,72px) Arial;letter-spacing:-.05em;margin:12px}
-.front>:not(#menu):not(#toast):not(#audioSettings),.deploy header,.deploy #wavePanel{display:none}
+.front>:not(#menu):not(#toast):not(dialog),.deploy header,.deploy #wavePanel{display:none}
 #intro .openSettings{margin-top:12px}
 #audioHint{font-size:12px;color:var(--muted)}
-#audioSettings{width:min(340px,94vw);padding:20px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px}
-#audioSettings::backdrop{background:#03070bbd}
+dialog{width:min(340px,94vw);padding:20px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px}
+dialog::backdrop{background:#03070bbd}
+#towerMap{width:min(740px,96vw);padding:0 16px 16px;max-height:94dvh}
+#towerMap form{position:sticky;top:0;background:#101010;justify-content:space-between;padding:10px 0;z-index:1}
+#towerMap form button{font-size:20px;padding:4px 10px}
+#mapTitle,#mapBase b,.mapNode small,#towerMap [aria-pressed=true]{color:var(--accent)}
+#towerMap [aria-pressed=true]{border-color:var(--accent);background:#303030}
+#mapFamilies,#mapTowers,#mapPaths{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin-top:8px}
+#mapFamilies{grid-template-columns:repeat(6,1fr)}
+#mapBase{display:flex;align-items:center;gap:10px;margin:16px 0;line-height:1.5}
+#mapBase canvas{width:min(24vw,115px)}
+#mapBase b{font-size:18px}
+#towerMap p{margin:4px 0}
+#mapPaths{grid-template-columns:1fr 1fr;gap:16px}
+.mapNode{padding:10px;background:#202020;border-radius:6px;border-top:2px solid var(--accent)}
+.mapNode small{margin-right:5px}
+.mapNode em{white-space:nowrap}
+.finishers{margin-left:14px;border-left:1px solid var(--accent);padding-left:14px}
+.finishers .mapNode{position:relative;top:10px;margin-bottom:10px;border:1px solid var(--line)}
+.finishers .mapNode:before{content:"";position:absolute;left:-15px;top:18px;width:14px;border-top:1px solid var(--accent)}
+@media(max-width:580px){
+  #mapFamilies{grid-template-columns:repeat(3,1fr)}
+  #mapPaths{grid-template-columns:1fr}
+  #towerMap button{padding:8px 3px}
+}
 #audioSettings form{display:block}
 #audioSettings .row,#audioSettings label{display:flex;justify-content:space-between;align-items:center}
 #audioSettings .row{margin-bottom:20px}

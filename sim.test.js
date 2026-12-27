@@ -307,6 +307,19 @@ test('flow avoids gaps, waves escalate and cloned simulations replay identically
   assert.equal(s.time, ended);
 });
 
+test('one boss leads every 15th wave and skips intervening fifth waves', () => {
+  for (const wave of [5, 10, 14, 15, 16, 20, 25, 30, 45]) {
+    const s = skirmish();
+    s.wave = wave - 1;
+    s.nextWave = 0;
+    advance(s, 1);
+    const bossWave = wave % 15 === 0;
+    assert.equal(s.enemies[0].kind === 5, bossWave, `wave ${wave} leader`);
+    advance(s, 200);
+    assert.equal(s.enemies.filter(e => e.kind === 5).length, bossWave ? 1 : 0, `wave ${wave}`);
+  }
+});
+
 function skirmish(type) {
   const s = setup(type);
   const starter = s.buildings.find(b => b.free);

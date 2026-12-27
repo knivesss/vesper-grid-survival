@@ -172,7 +172,7 @@ function createSoundEngine(ctx,volumes={}) {
     sweep(124*pitch,42*pitch,.48*size,.24*size,'sine');
   }
 
-  const virusWeight=[1,.82,1.48,.65,1.23,2.1]; // Diamond, Needle, Cell, Fragment, Helix, Singularity
+  const virusWeight=[1,.82,1.48,.65,1.23,2.1]; // Diamond, Needle, Cell, Fragment, Helix, Eclipse
   function fracture(weight) {
     const pitch=(.96+Math.random()*.08)/weight;
     const level=Math.sqrt(weight);
@@ -201,10 +201,99 @@ function createSoundEngine(ctx,volumes={}) {
     beam.gain.setTargetAtTime(0,t+.24,.052);
   }
 
-  const shots={
-    Plasma:[530,108,.17], Arc:[960,180,.075],
-    Cryo:[410,820,.14], Void:[165,48,.23]
-  };
+  function zap(pitch,delay) {
+    sweep(1560*pitch,190*pitch,.068,.042,'sawtooth',delay);
+    sweep(510*pitch,1260*pitch,.038,.022,'square',delay+.026);
+  }
+
+  // Indexed by the simulation's tower kind, not the number of targets hit.
+  const shots=[
+    function gatling(p) {
+      sweep(175*p,94,.14,.039,'sine');
+      burst(1650,420,.065,.042);
+    },
+    function railgun(p) {
+      sweep(320*p,1480,.085,.036);
+      sweep(390*p,82,.23,.06,'sine',.038);
+      burst(2300,320,.16,.065);
+    },
+    function scatter(p) {
+      burst(2450*p,470,.15,.092);
+      for(const delay of [0,.015,.032]) sweep(185*p,105,.086,.028,'sine',delay);
+    },
+    function orb(p) {
+      sweep(490*p,125,.2,.064);
+      sweep(145,62,.27,.093,'sine',.052);
+      burst(1450,240,.22,.105);
+    },
+    function mortar() {
+      explosion(.88);
+    },
+    function flare(p) {
+      sweep(245*p,85,.24,.052);
+      burst(950,3900,.59,.125);
+      burst(3600,520,.18,.07);
+    },
+    function tesla(p) {
+      burst(6400,850,.105,.105);
+      zap(p,0);
+      sweep(1130*p,280,.052,.026,'sawtooth',.082);
+    },
+    function fork(p) {
+      burst(4800,1250,.16,.077);
+      zap(.8*p,0);
+      zap(1.18*p,.057);
+    },
+    function storm(p) {
+      burst(2600,130,.42,.17);
+      sweep(154*p,48,.57,.17,'sine');
+      sweep(82*p,46,.48,.078,'sine',.115);
+      sweep(395*p,91,.28,.03,'sawtooth');
+    },
+    function needle(p) {
+      sweep(1640*p,1120,.092,.029,'sine');
+      burst(4100,950,.055,.041);
+    },
+    function frostBomb(p) {
+      burst(3700,680,.38,.12);
+      sweep(195*p,86,.28,.076,'sine');
+      for(const [i,hz] of [920,1460,2180].entries()) {
+        sweep(hz*p,hz*p*.96,.29,.026,'sine',.018+i*.032);
+      }
+    },
+    function blizzard(p) {
+      burst(750,3200,.81,.11);
+      sweep(610*p,830,.63,.014,'sine');
+      sweep(617*p,838,.63,.014,'sine');
+    },
+    laser,
+    function lance(p) {
+      laser();
+      sweep(740*p,185,.19,.043);
+      sweep(185,92,.47,.062,'sine',.035);
+    },
+    function splitter(p) {
+      laser();
+      for(const [i,hz] of [184,276,368].entries()) {
+        sweep(hz*p,hz*1.08,.32,.024,'sine',i*.022);
+      }
+    },
+    function vortex(p) {
+      burst(290,1520,.46,.128);
+      sweep(76*p,270,.42,.065);
+      sweep(264*p,63,.32,.052,'sine',.12);
+    },
+    function gravity(p) {
+      sweep(93*p,42,.82,.104,'sine');
+      sweep(99*p,45,.82,.054,'sine');
+      burst(440,100,.72,.15);
+    },
+    function rift(p) {
+      sweep(680*p,62,.14,.046,'sawtooth');
+      sweep(270*p,49,.19,.071,'sine',.048);
+      burst(2950,170,.093,.077);
+    }
+  ];
   // Bound each layer independently across volleys and catch-up ticks.
   const next={};
   function ready(layer,interval) {
@@ -214,35 +303,21 @@ function createSoundEngine(ctx,volumes={}) {
   }
   function effects(events) {
     if(silent) return;
-    let family, firingLaser=false, attack=false, size=0, weight=0;
+    let destroyed=false, attack=false, weight=0;
     for(const e of events) {
-      if(e.type==='destroy') size=1.45;
+      if(e.type==='destroy') destroyed=true;
       else if(e.type==='death') weight=Math.max(weight,virusWeight[e.kind]);
       else if(e.type==='attack') attack=true;
       else if(e.type==='shot') {
-        const type=Sim.items[e.kind].type;
-        if(type==='Laser') firingLaser=true;
-        else family??=type;
-        if(e.blast) size=Math.max(size,.85);
+        const spacing=Math.min(.25,Sim.stats(e.kind).interval*.45);
+        if(ready(e.kind,spacing)) shots[e.kind](.96+Math.random()*.08);
       }
     }
-    if(size && ready(size>1?'heavy':'blast',size>1 ? .24 : .1)) explosion(size);
+    if(destroyed && ready('heavy',.24)) explosion(1.45);
     if(weight && ready(weight===virusWeight[5]?'boss':'fracture',.09)) fracture(weight);
     if(attack && ready('hit',.08)) {
       sweep(156,51,.19,.14);
       burst(1700,210,.13,.17);
-    }
-    if(firingLaser) laser();
-    if(family && ready('shot',.045)) {
-      const pitch=.94+Math.random()*.12;
-      if(family==='Kinetic') {
-        sweep(175*pitch,94,.14,.039,'sine');
-        burst(1650,420,.065,.042);
-      } else {
-        const [hz,end,duration]=shots[family];
-        sweep(hz*pitch,end,duration,.055);
-        if(family==='Arc') burst(3800,580,.06,.1);
-      }
     }
   }
   function confirm() {

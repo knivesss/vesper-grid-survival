@@ -7,7 +7,7 @@ const World = (() => {
   let fog=Fog.create(ctx), visionKey;
   const camera = { x: 0, y: 0, zoom: 1 };
   const virusColor = '#ff101c';
-  const virusSizes = [.74,.61,.93,.63,1.08,1.46];
+  const virusSizes = [.74,.61,.93,.63,1.08,3.6];
   const resources={
     source:{color:'#ffad36',secondary:'#ffe599'},
     tech:{color:'#ae70ff',secondary:'#e1aaff'}
@@ -568,8 +568,8 @@ const World = (() => {
   }
   function combat(s,now,visible) {
     for(const {e,x,cy,size} of visible) {
-      if(e.hp<e.maxHp && u>28) {
-        const top=cy-size*(e.kind===5?.53:.46)-3;
+      if(e.kind===5 || (e.hp<e.maxHp && u>28)) {
+        const top=cy-size*(e.kind===5?.59:.46)-3;
         ctx.fillStyle='#140b23';ctx.fillRect(x-size*.3,top,size*.6,3);
         ctx.fillStyle=virusColor;ctx.fillRect(x-size*.3,top,size*.6*e.hp/e.maxHp,2);
       }

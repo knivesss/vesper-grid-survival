@@ -12,6 +12,7 @@
     <h1>VESPER <span>TD</span></h1>
     <div id="art"></div>
     <div id="actions"><button id="solo" class="primary">Start Game</button><button id="host">Host Game</button><button id="join">Join Game</button></div>
+    <button id="openMap" aria-haspopup="dialog">Tower Map</button>
     <button class="openSettings">Settings</button>
     <p id="audioHint">Click anywhere or press a key for menu music</p>
     <div id="lan" hidden>
@@ -99,6 +100,16 @@
 </section>
 <section id="roster" class="panel" hidden><div class="rail"><small>LIVE TELEMETRY</small><button data-close="roster">&times;</button></div><div class="body" id="ranking"></div></section>
 <div id="summary" hidden><div><small id="result"></small><h1 id="title"></h1><p id="score"></p><button id="again" class="primary">New run</button> <button class="openSettings">Settings</button> <button class="exit">Main menu</button></div></div>
+<dialog id="towerMap" aria-labelledby="mapTitle">
+  <form method="dialog"><small id="mapTitle">TOWER MAP</small><button aria-label="Close tower map">&times;</button></form>
+  <div id="mapFamilies" role="group" aria-label="Energy family"></div>
+  <div id="mapTowers" role="group" aria-label="Tower"></div>
+  <div aria-live="polite">
+    <div id="mapBase"></div>
+    <small>UPGRADE PATHS &nbsp; // &nbsp; CHOOSE ONE BRANCH, THEN ONE FINISHER</small>
+    <div id="mapPaths"></div>
+  </div>
+</dialog>
 <dialog id="audioSettings" aria-labelledby="settingsTitle">
   <form method="dialog">
     <div class="row"><small id="settingsTitle">SETTINGS // AUDIO</small><button aria-label="Close settings">&times;</button></div>

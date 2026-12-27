@@ -614,14 +614,25 @@ const Hardware = (() => {
         for(const turn of [0,Math.PI]) part('helix',color,0,0,0,81,66,81,energy,0,t*1.4+turn);
         crystal(color,0,0,0,13,25,-t);
         break;
-      case 5: // Singularity
-        crystal(color,0,0,0,35,54,-t);
-        part('cell',color,0,0,0,54,56,54,energy,.4,t*.52);
-        for(let i=0;i<6;i++) {
-          const a=i*tau/6-t*.64;
-          part('shard',color,76*Math.cos(a),58*Math.sin(a),-23*Math.sin(a),17,20,17,energy,a,t);
+      case 5: { // Eclipse
+        const pulse=Math.sin(t*2.4);
+        // Sweep alternating lances around the shell, behind the eye.
+        for(let i=0;i<12;i++) {
+          const a=i*tau/12+t*.22, radius=61+4*pulse;
+          crystal(color,-radius*Math.sin(a),radius*Math.cos(a),-10,14,i%2?24:39,0,a+.24);
         }
+        part('cell',color,0,0,0,55,55,55,energy,.4,-t*.38);
+        for(let i=0;i<6;i++) {
+          const a=i*tau/6-t*.55;
+          part('shard',color,48*Math.cos(a),48*Math.sin(a),24,13,15,13,energy,a,t);
+        }
+        // Offset depth along the camera sightline to keep the pupil centered.
+        part('cell','#24000b',0,48*tilt,48,35,35,16,true,-.52,0,t*.3);
+        part('ring',color,0,54*tilt,54,32,32,32,true,-.52);
+        crystal(color,0,66*tilt,66,15+3*pulse,29,t);
+        part('gem','#fff1cc',0,76*tilt,76,4,17,4,true);
         break;
+      }
     }
   }
   function draw(kind,color,secondary,path,x,y,r,time,angle,kick,charge=1,contacts,pitchUnit,opacity=1,circuit=color,model,type,panels) {

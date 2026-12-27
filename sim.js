@@ -679,7 +679,7 @@ var Sim = (() => {
     if(!entry) return;
     const {x,y}=entry, w=s.wave;
     let kind = w % 5 === 3 ? 3 : hash(w,n) % Math.min(5, w);
-    if (w % 5 === 0 && n === 0) kind = 5;
+    if (w % 15 === 0 && n === 0) kind = 5;
     else if (w % 5 === 4 && n % 3 === 0) kind = 2;
     const [base, speed, damage] = creeps[kind];
     const hp = Math.round(base * (1 + .10 * (w - 1)) * Math.pow(1.019, w - 1));
