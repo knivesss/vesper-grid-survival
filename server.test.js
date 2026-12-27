@@ -50,7 +50,9 @@ test('two clients share builds and waves, but only the host controls the run', {
   guest.send({ type: 'start' });
   assert.match((await guest.receive(p => p.error)).error, /host/i);
   host.send({type:'launch'});
-  await guest.receive(p=>p.lobby===false);
+  const launched=await guest.receive(p=>p.lobby===false);
+  assert.ok(Number.isInteger(profile.mapSeed));
+  assert.equal(launched.mapSeed,profile.mapSeed);
   host.send({type:'deploy',energy:'Kinetic',x:0,y:0});
   guest.send({type:'deploy',energy:'Laser',x:3,y:1});
   guest.send({ type: 'build', kind: 'relay', x: 2, y: -1 });
@@ -79,9 +81,11 @@ test('two clients share builds and waves, but only the host controls the run', {
   assert.equal(returning.id, guest.id);
   const resumed = await returning.receive(p => p.players);
   assert.equal(resumed.time, paused.time);
+  assert.equal(resumed.mapSeed,profile.mapSeed);
   assert.equal(resumed.players.length, 2);
   host.send({ type: 'restart' });
   const reset = await returning.receive(p => p.wave === 0);
+  assert.notEqual(reset.mapSeed,profile.mapSeed);
   assert.equal(reset.players[1].energy, 300);
   assert.equal(reset.players[1].secondary, '#fedcba');
   assert.equal(reset.players[1].circuit, '#64f3aa');

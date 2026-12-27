@@ -7,10 +7,10 @@
 <body class="front">
 <canvas id="field" aria-label="Defense grid"></canvas>
 <section id="menu">
+  <canvas id="sunset" aria-hidden="true"></canvas>
   <div id="intro">
     <small>GRID SURVIVAL &nbsp; // &nbsp; TOWER DEFENSE</small>
     <h1>VESPER <span>TD</span></h1>
-    <div id="art"></div>
     <div id="actions"><button id="solo" class="primary">Start Game</button><button id="host">Host Game</button><button id="join">Join Game</button></div>
     <button id="openMap" aria-haspopup="dialog">Tower Map</button>
     <button class="openSettings">Settings</button>
@@ -35,7 +35,7 @@
   <div class="meter" title="Towers / CPU limit"><b>&#9638;</b><span id="slots"></span></div>
   <nav>
     <button data-window="roster" title="Player DPS" aria-label="Player DPS"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0V7h3v13z"/></svg></button>
-    <button data-window="help" title="How to play">?</button>
+    <button data-window="help" title="Hotkeys and field manual (H)" aria-label="Hotkeys and field manual (H)">?</button>
     <button data-window="profile" title="Player color and multiplayer" id="pilot"><i></i><span id="pilotName">Pilot</span></button>
   </nav>
 </header>
@@ -80,6 +80,19 @@
 <section id="help" class="panel" hidden>
   <div class="rail"><small>FIELD MANUAL</small><button data-close="help">&times;</button></div>
   <div class="body">
+    <h2>Hotkeys</h2>
+    <dl class="hotkeys">
+      <dt>W A S D</dt><dd>Pan camera</dd>
+      <dt>Space</dt><dd>Center on core</dd>
+      <dt>B</dt><dd>Toggle build menu</dd>
+      <dt>R</dt><dd>Rotate wall preview</dd>
+      <dt>Shift</dt><dd>Hold for routes, energy and tech rates, and tower ranges</dd>
+      <dt>Esc</dt><dd>Cancel selection or close panels</dd>
+      <dt>H</dt><dd>Toggle field manual</dd>
+      <dt>T</dt><dd>Toggle startup tutorial</dd>
+    </dl>
+    <p>Drag to pan, scroll to zoom and right-click to cancel. Drag panel headers to move them.</p>
+    <hr>
     <h2>Protect the Core</h2>
     <p>Build before starting. Viruses steer around gaps and each other. They can attack nearby structures and break through barricades.</p>
     <p><strong>Expand</strong> with relays inside your grid. Reach amber generators for income and violet caches for technology. Select a tower to choose upgrades.</p>
@@ -93,8 +106,7 @@
     <p><strong>Terrain</strong> varies by region, from scattered pits to long chasms. Look for routes around large gaps before expanding.</p>
     <p><strong>Mountains</strong> block building and all creeps, including flyers. Their cyan ridgelines brighten near live circuits.</p>
     <p><strong>Guard your relays.</strong> If a link is destroyed, reconnect dark structures with a new relay. Shots cost extra beyond upkeep. Capacitors snap to quarter tiles and upgrade to 600, then 900 energy without taking up more space. CPUs add tower slots.</p>
-    <p><strong>Drag</strong> or WASD to pan. Scroll to zoom. Space centers. Right-click or Esc cancels. B toggles build. Drag panel headers to move them.</p>
-    <p>Hold <strong>Shift</strong> to see animated virus routes, resource labels and all attack tower ranges, including the placement preview. Select a core or relay to see its range. While placing a building, one outline shows your combined power coverage.</p>
+    <p>Hold <strong>Shift</strong> to see animated virus routes, generator and cache output per second, and all attack tower ranges, including the placement preview. Zoom in if labels are hidden. Sites marked OFFLINE show potential output only. Select a core or relay to see its range. While placing a building, one outline shows your combined power coverage.</p>
     <p>Open your callsign to customize grid, effects, circuits and core and tower panels.</p>
   </div>
 </section>
@@ -112,7 +124,9 @@
 </dialog>
 <dialog id="audioSettings" aria-labelledby="settingsTitle">
   <form method="dialog">
-    <div class="row"><small id="settingsTitle">SETTINGS // AUDIO</small><button aria-label="Close settings">&times;</button></div>
+    <div class="row"><small id="settingsTitle">SETTINGS</small><button aria-label="Close settings">&times;</button></div>
+    <label>Startup tutorial (T) <input id="tutorial" type="checkbox" checked></label>
+    <hr>
     <label for="masterVolume">Master <output for="masterVolume"></output></label>
     <input id="masterVolume" type="range" min="0" max="100" value="100">
     <label for="musicVolume">Music <output for="musicVolume"></output></label>

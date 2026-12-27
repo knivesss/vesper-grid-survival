@@ -136,8 +136,8 @@ var Sim = (() => {
   const isTower = k => Number.isInteger(k) && k >= 0 && k < towers.length;
   const sq = (x, y) => x * x + y * y;
   const dist = (a, b) => sq(a.x - b.x, a.y - b.y);
-  function hash(x, y) {
-    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  function hash(x, y, seed = 0) {
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ seed;
     n = Math.imul(n ^ n >>> 13, 1274126177);
     return (n ^ n >>> 16) >>> 0;
   }
@@ -148,37 +148,37 @@ var Sim = (() => {
     const c=hash(i+salt,j+1-salt), d=hash(i+1+salt,j+1-salt);
     return ((a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v)/0x100000000;
   }
-  const mountainRelief=(x,y)=>.65*terrainNoise(x/3.8,y/3.8,839)+.35*terrainNoise(x/1.8,y/1.8,937);
+  const mountainRelief=(x,y,seed=0)=>.65*terrainNoise(x/3.8,y/3.8,839+seed)+.35*terrainNoise(x/1.8,y/1.8,937+seed);
   const sectorSize=40, sectorOffset=17, gapsBySector=new Map();
-  function sectorEdge(index,salt) {
-    return index*sectorSize+sectorOffset+hash(index,salt)%13-6;
+  function sectorEdge(index,salt,seed) {
+    return index*sectorSize+sectorOffset+hash(index,salt,seed)%13-6;
   }
-  function startingGap(x,y) {
-    const cx=Math.floor(x/10), cy=Math.floor(y/10), seed=hash(cx,cy);
+  function startingGap(x,y,mapSeed) {
+    const cx=Math.floor(x/10), cy=Math.floor(y/10), seed=hash(cx,cy,mapSeed);
     const u=x-cx*10, v=y-cy*10;
     if(u===0||v===0||u===9||v===9) return false;
     const major=2+(seed>>>5)%3, minor=1.5+(seed>>>9)%2;
     return sq((u-4-(seed&1))/(seed&4?major:minor),(v-4-(seed>>1&1))/(seed&4?minor:major))<=1;
   }
-  function gapSector(sx,sy) {
-    const key=`${sx},${sy}`;
+  function gapSector(sx,sy,seed) {
+    const key=`${seed}:${sx},${sy}`;
     const cached=gapsBySector.get(key);
     if(cached) return cached;
-    const x0=sectorEdge(sx,487), y0=sectorEdge(sy,613);
-    const width=sectorEdge(sx+1,487)-x0, height=sectorEdge(sy+1,613)-y0;
+    const x0=sectorEdge(sx,487,seed), y0=sectorEdge(sy,613,seed);
+    const width=sectorEdge(sx+1,487,seed)-x0, height=sectorEdge(sy+1,613,seed)-y0;
     const gaps=new Uint8Array(width*height);
     for(let x=1;x<width-1;x++) for(let y=1;y<height-1;y++) {
       const a=x0+x,b=y0+y;
       const distance=sq(a,b);
       if(distance<=36) continue;
       if(distance<=144) {
-        gaps[x*height+y]=+startingGap(a,b);
+        gaps[x*height+y]=+startingGap(a,b,seed);
         continue;
       }
-      const region=terrainNoise(a/56,b/56,151);
-      const basin=terrainNoise(a/18,b/18,263);
-      const pits=terrainNoise(a/6,b/6,313);
-      const rough=terrainNoise(a/2.4,b/2.4,389);
+      const region=terrainNoise(a/56,b/56,151+seed);
+      const basin=terrainNoise(a/18,b/18,263+seed);
+      const pits=terrainNoise(a/6,b/6,313+seed);
+      const rough=terrainNoise(a/2.4,b/2.4,389+seed);
       const density=.22*region+.44*basin+.25*pits+.09*rough;
       if(density>.602) gaps[x*height+y]=1;
     }
@@ -196,7 +196,7 @@ var Sim = (() => {
       if(gaps[i]===2) gaps[i]=0;
       else {
         const x=x0+Math.floor(i/height), y=y0+i%height;
-        gaps[i]=sq(x,y)>81&&terrainNoise(x/17,y/17,727)>.46?2:1;
+        gaps[i]=sq(x,y)>81&&terrainNoise(x/17,y/17,727+seed)>.46?2:1;
       }
     }
     const sector={x0,y0,height,gaps};
@@ -204,9 +204,9 @@ var Sim = (() => {
     gapsBySector.set(key,sector);
     return sector;
   }
-  function terrainBarrier(x,y) {
+  function terrainBarrier(x,y,seed) {
     const sx=Math.floor((x-sectorOffset+6)/sectorSize), sy=Math.floor((y-sectorOffset+6)/sectorSize);
-    const {x0,y0,height,gaps}=gapSector(sx-(x<sectorEdge(sx,487)),sy-(y<sectorEdge(sy,613)));
+    const {x0,y0,height,gaps}=gapSector(sx-(x<sectorEdge(sx,487,seed)),sy-(y<sectorEdge(sy,613,seed)),seed);
     return gaps[(x-x0)*height+y-y0];
   }
 
@@ -217,33 +217,33 @@ var Sim = (() => {
     fusion: { name: 'Fusion chamber', size: .9, tier: 'Large', output: 12 },
     nexus: { name: 'Solar nexus', size: 2, tier: 'Rare 2x2', output: 30 }
   };
-  function baseTile(x, y) {
+  function baseTile(x, y, seed) {
     if (x === -4 && y === 0) return 'source';
     if (sq(x, y) <= 25) return 'flat';
     if (Math.abs(x) === 6 && !y) return 'source';
     if (!x && Math.abs(y) === 6) return 'tech';
-    const barrier=terrainBarrier(x,y);
+    const barrier=terrainBarrier(x,y,seed);
     if(barrier) return barrier===2?'mountain':'void';
-    const roll = hash(x, y) % 79;
+    const roll = hash(x, y, seed) % 79;
     return roll < 2 ? 'source' : roll === 2 ? 'tech' : 'flat';
   }
   // Aligned lots cannot overlap. Leave the starting area and chunk rims alone.
-  function nexusLot(x,y) {
+  function nexusLot(x,y,seed) {
     const i=Math.floor(x/2)*2, j=Math.floor(y/2)*2;
     if (sq(i,j)<100 || i%10===0 || j%10===0 || (i+2)%10===0 || (j+2)%10===0) return false;
-    if (hash(i+113,j-71)%90) return false;
-    return baseTile(i,j)==='flat' && baseTile(i+1,j)==='flat' &&
-      baseTile(i,j+1)==='flat' && baseTile(i+1,j+1)==='flat';
+    if (hash(i+113,j-71,seed)%90) return false;
+    return baseTile(i,j,seed)==='flat' && baseTile(i+1,j,seed)==='flat' &&
+      baseTile(i,j+1,seed)==='flat' && baseTile(i+1,j+1,seed)==='flat';
   }
-  function tile(x,y) {
-    return nexusLot(x,y) ? 'source' : baseTile(x,y);
+  function tile(x,y,seed=0) {
+    return nexusLot(x,y,seed) ? 'source' : baseTile(x,y,seed);
   }
   // Only the northwest tile emits a deposit; its center owns the power link.
-  function deposit(x,y,kind) {
+  function deposit(x,y,kind,seed=0) {
     if (kind==='tech') return {x,y,kind};
     if (kind!=='source') return null;
-    if (nexusLot(x,y)) return x%2 || y%2 ? null : {x:x+.5,y:y+.5,kind,model:'nexus',size:generators.nexus.size};
-    const roll=hash(x+31,y-17)%100;
+    if (nexusLot(x,y,seed)) return x%2 || y%2 ? null : {x:x+.5,y:y+.5,kind,model:'nexus',size:generators.nexus.size};
+    const roll=hash(x+31,y-17,seed)%100;
     const model=x===-4 && y===0 ? 'coil' : x===6 && y===0 ? 'twin' :
       roll<38 ? 'rotor' : roll<62 ? 'coil' : roll<86 ? 'twin' : 'fusion';
     return {x,y,kind,model,size:generators[model].size};
@@ -254,9 +254,9 @@ var Sim = (() => {
     if (items[kind].cost) b.hp = b.maxHp = isWall(kind) ? 320 : isTower(kind) ? 110 : 140;
     return b;
   }
-  function create() {
+  function create(mapSeed = Math.floor(Math.random() * 4294967296)) {
     return {
-      players: [], buildings: [],
+      mapSeed, players: [], buildings: [],
       enemies: [], effects: [], wave: 0, nextWave: 0, time: 0, frame: 0,
       kills: 0, running: false, over: false, nextId: 0, speed: 1
     };
@@ -323,7 +323,7 @@ var Sim = (() => {
     for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) {
       if (sq(i,j) <= 25) spots.push([i,j]);
     }
-    const spot = spots.map(([i,j])=>[x+i,y+j]).find(([a,b])=>tile(a,b)==='flat'&&!occupied(s,0,a,b));
+    const spot = spots.map(([i,j])=>[x+i,y+j]).find(([a,b])=>tile(a,b,s.mapSeed)==='flat'&&!occupied(s,0,a,b));
     if (spot) {
       const b = building(s.nextId++, families.indexOf(type)*3, ...spot, p.id, core.id);
       b.free = true;
@@ -365,7 +365,7 @@ var Sim = (() => {
       ? [Math.round(x-w), Math.round(x+w), Math.round(y-h), Math.round(y+h)]
       : [Math.floor(x), Math.ceil(x), Math.floor(y), Math.ceil(y)];
     for (let i=left;i<=right;i++) for (let j=top;j<=bottom;j++) {
-      if (tile(i,j) !== 'flat') return 'Requires flat ground';
+      if (tile(i,j,s.mapSeed) !== 'flat') return 'Requires flat ground';
     }
     const obstruction = occupied(s, kind, x, y);
     if (obstruction) return obstruction;
@@ -380,7 +380,7 @@ var Sim = (() => {
   function connect(s, relay) {
     const r = items.relay.range;
     for (let x = Math.floor(relay.x - r); x <= relay.x + r; x++) for (let y = Math.floor(relay.y - r); y <= relay.y + r; y++) {
-      const node=deposit(x,y,tile(x,y));
+      const node=deposit(x,y,tile(x,y,s.mapSeed),s.mapSeed);
       if (!node || dist(node,relay)>r*r || s.buildings.some(b=>b.x===node.x && b.y===node.y)) continue;
       s.buildings.push({...building(s.nextId++,node.kind,node.x,node.y,relay.owner,relay.id),...node});
     }
@@ -542,7 +542,7 @@ var Sim = (() => {
     for (let i = 0; i < steps.length; i++) {
       const x = (i % side) / 2 - radius, y = Math.floor(i / side) / 2 - radius;
       for (let a=Math.floor(x);a<=Math.ceil(x);a++) for (let b=Math.floor(y);b<=Math.ceil(y);b++) {
-        if (tile(a,b) !== 'flat') steps[i] = -1;
+        if (tile(a,b,s.mapSeed) !== 'flat') steps[i] = -1;
       }
     }
     for (const b of s.buildings) {

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const Sim = require('./sim.js');
 
 function setup(type='Kinetic') {
-  const s = Sim.create();
+  const s = Sim.create(0);
   Sim.join(s, 'First', '#00f');
   assert.equal(Sim.command(s,0,{type:'deploy',x:0,y:0,energy:type}),'');
   return s;
@@ -20,6 +20,29 @@ function advance(s, frames) {
     Sim.tick(s);
   }
 }
+
+test('map seeds vary survey terrain and deposits while preserving the starting area', () => {
+  function survey(seed) {
+    const s=Sim.create(seed);
+    Sim.join(s,'Pilot','#00f');
+    const barriers=[], resources=[];
+    for(let x=-16;x<=16;x++) for(let y=-16;y<=16;y++) {
+      if(x*x+y*y>Sim.survey**2) continue;
+      const kind=Sim.tile(x,y,s.mapSeed);
+      if(kind==='mountain'||kind==='void') barriers.push([x,y]);
+      const node=Sim.deposit(x,y,kind,s.mapSeed);
+      if(node) resources.push(node);
+      assert.equal(Sim.check(s,0,'core',x,y)==='',kind==='flat');
+    }
+    assert.equal(Sim.command(s,0,{type:'deploy',x:0,y:0,energy:'Kinetic'}),'');
+    assert.ok(s.buildings.some(b=>b.kind==='source'&&b.model==='coil'));
+    return {barriers,resources};
+  }
+  const first=survey(123), second=survey(456);
+  assert.notDeepEqual(first.barriers,second.barriers);
+  assert.notDeepEqual(first.resources,second.resources);
+  assert.deepEqual(survey(123),first);
+});
 
 test('planning is frozen, and placement works on a minimal client snapshot', () => {
   const s = setup();
@@ -105,7 +128,7 @@ test('transformers meter typed storage, routed capacitors, upkeep and ammunition
 });
 
 test('deployment is bounded and the last surviving core decides the run',()=>{
-  const s=Sim.create();
+  const s=Sim.create(0);
   for(const name of ['A','B']) Sim.join(s,name,'#ffffff');
   const deploy=(i,x)=>Sim.command(s,i,{type:'deploy',x,y:0,energy:'Plasma'});
   assert.ok(deploy(0,17));

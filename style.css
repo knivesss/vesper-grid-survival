@@ -54,6 +54,10 @@ small{font:bold 11px Consolas,monospace;color:var(--muted);letter-spacing:1.6px}
 .note{font:12px/1.4 Arial;color:#ccc}
 #reopen{bottom:18px}
 #profile,#help,#roster,#inspect{top:90px;right:16px}
+#help{max-height:calc(100vh - 100px)}
+.hotkeys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;line-height:1.35}
+.hotkeys dt{color:var(--accent);font:bold 13px/1.45 Consolas,monospace}
+.hotkeys dd{margin:0}
 .body,#details{padding:16px}
 h2{font-size:20px;margin:0 0 8px}
 p{line-height:1.5;color:#ddd;margin:10px 0}
@@ -68,6 +72,9 @@ label input{margin:7px 0 18px}
 .option b{color:var(--accent)}
 #hint,#toast{padding:10px 16px;top:91px;text-align:center;font-size:13px;pointer-events:none}
 #hint:empty{display:none}
+#hint[data-step]{width:min(350px,92vw);line-height:1.45}
+#hint[data-step]:before{content:"TUTORIAL " attr(data-step) " / 3    //    T TO HIDE";display:block;color:var(--accent);font:bold 11px Consolas,monospace;letter-spacing:1px;margin-bottom:4px}
+@media(max-width:1080px){.play #hint[data-step]{top:171px}}
 #toast{top:30%;border-color:#ff947c;z-index:1000}
 #summary{inset:0;z-index:999;display:grid;place-items:center;background:#080808bd;text-align:center}
 h1{font:900 italic clamp(28px,6vw,72px) Arial;letter-spacing:-.05em;margin:12px}
@@ -106,14 +113,16 @@ dialog::backdrop{background:#03070bbd}
 #audioSettings small,#audioSettings output{color:var(--accent)}
 #audioSettings output{font:14px Consolas,monospace}
 #audioSettings input{accent-color:var(--accent);cursor:pointer;padding:0;margin:8px 0 20px}
+#audioSettings #tutorial{width:18px;height:18px;margin:0}
 #audioSettings .primary{width:100%}
-#menu{inset:0;display:grid;place-items:center;overflow:auto;text-align:center;background:radial-gradient(ellipse at center,#12333899,transparent 70%),linear-gradient(30deg,#21323544 1px,transparent 1px),linear-gradient(-30deg,#21323544 1px,transparent 1px),#060a10;background-size:auto,44px 26px,44px 26px,auto}
-#intro,#lobby{padding:24px;width:min(560px,100vw)}
+#menu{inset:0;display:grid;place-items:center;overflow:auto;text-align:center;background:#08071d;isolation:isolate}
+#sunset,#menu:before{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+#menu:before{content:"";z-index:-1;background:radial-gradient(ellipse min(46vw,480px) 75% at center,#07051bef 8%,#07051ba8 45%,transparent 100%)}
+#intro,#lobby{padding:24px;width:min(560px,100vw);text-shadow:0 2px 6px #050316}
+#lobby{background:#08071dee;border-radius:12px}
+@media(max-width:680px){#menu:before{background:linear-gradient(90deg,transparent,#07051bbd 25% 75%,transparent)}}
 #menu small,#menu h1 span,a{color:var(--accent)}
-#menu h1{font-size:min(12vw,72px);margin:12px 0 0;white-space:nowrap}
-#art{display:flex;align-items:center;justify-content:center;margin:12px 0 28px}
-#art canvas{width:27%;filter:drop-shadow(0 0 22px #4cfff942)}
-#art canvas:nth-child(2){width:40%}
+#menu h1{font-size:min(12vw,72px);margin:12px 0 28px;white-space:nowrap}
 #actions{display:grid;gap:10px;max-width:310px;margin:auto}
 #actions button{min-height:46px}
 #lan form{margin:15px auto;max-width:330px}

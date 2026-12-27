@@ -113,7 +113,7 @@ setInterval(() => {
   if (++frame % 2 || !dirty) return;
   const { players, buildings, wave, time, kills, running, over, nextWave, effects } = game;
   const enemies = game.enemies.map(e => [e.id, Math.round(e.x * 100), Math.round(e.y * 100), e.kind, Math.ceil(e.hp), e.maxHp]);
-  const packet = JSON.stringify({ players, buildings, wave, time, lobby, kills, running, over, nextWave, fieldRadius:game.fieldRadius,
+  const packet = JSON.stringify({ mapSeed:game.mapSeed, players, buildings, wave, time, lobby, kills, running, over, nextWave, fieldRadius:game.fieldRadius,
     effects, enemies, paused, speed: game.speed, online: clients.map(ws => ws.seat.id) });
   for (const ws of clients) if (ws.bufferedAmount < 524288) ws.send(packet);
   effects.length = 0;

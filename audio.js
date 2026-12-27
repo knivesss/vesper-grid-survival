@@ -89,14 +89,14 @@ function createSoundEngine(ctx,volumes={}) {
   const samples=noise.getChannelData(0);
   for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
 
-  function rumble(cutoff) {
+  function rumble(cutoff,t=ctx.currentTime) {
     const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter();
     source.buffer=noise;
     source.loop=true;
     filter.type='lowpass';
     filter.frequency.value=cutoff;
     source.connect(filter);
-    source.start(ctx.currentTime,Math.random()*noise.duration);
+    source.start(t,Math.random()*noise.duration);
     return {source,filter};
   }
 
@@ -158,8 +158,8 @@ function createSoundEngine(ctx,volumes={}) {
     osc.start(t);
     osc.stop(t+duration);
   }
-  function burst(hz,end,duration,volume) {
-    const {source,filter}=rumble(hz), t=ctx.currentTime;
+  function burst(hz,end,duration,volume,delay=0) {
+    const t=ctx.currentTime+delay, {source,filter}=rumble(hz,t);
     filter.frequency.setValueAtTime(hz,t);
     filter.frequency.exponentialRampToValueAtTime(end,t+duration*.65);
     envelope(filter,duration,volume,t);
@@ -170,6 +170,20 @@ function createSoundEngine(ctx,volumes={}) {
     burst(6200*pitch,650,.09*size,.23*size);
     burst(790*pitch,85,.94*size,.68*size);
     sweep(124*pitch,42*pitch,.48*size,.24*size,'sine');
+  }
+  function collapse() {
+    const pitch=.93+Math.random()*.14;
+    burst(4200*pitch,480,.14,.32);
+    sweep(104*pitch,36*pitch,.92,.38,'sine');
+    burst(560*pitch,75,1.65,1.2);
+
+    const impact=.2+Math.random()*.08;
+    sweep(87*pitch,34*pitch,.74,.25,'triangle',impact);
+    burst(1150*pitch,95,1.1,.95,impact);
+    for(const [delay,weight] of [[.07,1],[.19,.8],[.36,.6],[.63,.4],[.79,.25]]) {
+      const at=impact+delay+Math.random()*.06;
+      burst(1800+Math.random()*2600,320,.28*weight,.32*weight,at);
+    }
   }
 
   const virusWeight=[1,.82,1.48,.65,1.23,2.1]; // Diamond, Needle, Cell, Fragment, Helix, Eclipse
@@ -313,7 +327,7 @@ function createSoundEngine(ctx,volumes={}) {
         if(ready(e.kind,spacing)) shots[e.kind](.96+Math.random()*.08);
       }
     }
-    if(destroyed && ready('heavy',.24)) explosion(1.45);
+    if(destroyed && ready('heavy',.24)) collapse();
     if(weight && ready(weight===virusWeight[5]?'boss':'fracture',.09)) fracture(weight);
     if(attack && ready('hit',.08)) {
       sweep(156,51,.19,.14);

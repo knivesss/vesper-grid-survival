@@ -16,6 +16,8 @@ const World = (() => {
   const noise = (x,y) => ((Math.imul(x, 73781) ^ Math.imul(y, 229627)) >>> 0) % 997 / 997;
   const slope = .577, chunkSize = 10, terrainBudget = 64*1024*1024;
   const terrain = new Map();
+  let mapSeed;
+  const tileAt=(x,y)=>Sim.tile(x,y,mapSeed);
   let terrainBytes = 0;
   let w, h, u, v, ox, oy, lastKey, boardKey, board, routing, links = [], objects = [];
   let components=[];
@@ -189,7 +191,7 @@ const World = (() => {
       const x=x0+Math.floor(noise(x0+27,y0-69)*6)+2;
       const y=y0+Math.floor(noise(x0-31,y0+17)*6)+2;
       const alongX=noise(x0-72,y0+43)>.5;
-      if([-1,0,1].every(i=>Sim.tile(x+(alongX?i:0),y+(alongX?0:i))==='flat')) {
+      if([-1,0,1].every(i=>tileAt(x+(alongX?i:0),y+(alongX?0:i))==='flat')) {
         c.save();
         c.translate(x,y);
         if(!alongX) c.rotate(Math.PI/2);
@@ -218,7 +220,7 @@ const World = (() => {
         inset=Math.min(inset,Math.sqrt(dx*dx+dy*dy));
       }
       const wx=x0+x, wy=y0+y;
-      const relief=Sim.mountainRelief(wx,wy), grain=noise(2*wx+17,2*wy-31);
+      const relief=Sim.mountainRelief(wx,wy,mapSeed), grain=noise(2*wx+17,2*wy-31);
       const summit=Number.isInteger(wx)&&Number.isInteger(wy);
       const shoulder=Math.sqrt(inset*.5)*(.38+1.65*relief+.32*grain);
       const z=shoulder+(summit ? .12+.94*grain**2 : 0);
@@ -278,7 +280,7 @@ const World = (() => {
     rim.moveTo(0,-slope); rim.lineTo(n,(n-1)*slope);
     rim.lineTo(0,(2*n-1)*slope); rim.lineTo(-n,(n-1)*slope); rim.closePath();
     const tiles=[], deposits=[], cliffs=new Path2D();
-    const kinds=Array.from({length:n+6},(_,x)=>Array.from({length:n+6},(_,y)=>Sim.tile(x0+x-3,y0+y-3)));
+    const kinds=Array.from({length:n+6},(_,x)=>Array.from({length:n+6},(_,y)=>tileAt(x0+x-3,y0+y-3)));
     const kindAt=(x,y)=>kinds[x+3][y+3];
     for(let x=0;x<n;x++) {
       let start=0;
@@ -291,7 +293,7 @@ const World = (() => {
         }
         if(kind==='flat') tiles.push([x0+x,y0+y]);
         else if(kind!=='mountain') {
-          const node=Sim.deposit(x0+x,y0+y,kind);
+          const node=Sim.deposit(x0+x,y0+y,kind,mapSeed);
           if(node) deposits.push({...node,offline:true,resource:true});
         }
         strip(seams,x,y,1);
@@ -625,6 +627,12 @@ const World = (() => {
     ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
   }
   function draw(s,me,hover,kind,selected,blend,showDetails,energy) {
+    if(mapSeed!==s.mapSeed) {
+      mapSeed=s.mapSeed;
+      terrain.clear();
+      terrainBytes=0;
+      lastKey=boardKey=null;
+    }
     const now=performance.now();
     const dpr=Math.min(devicePixelRatio,1.75);
     if(w!==innerWidth||h!==innerHeight||canvas.width!==Math.floor(innerWidth*dpr)) {
@@ -642,7 +650,7 @@ const World = (() => {
       visionKey=sightKey;
     } else fog.advance(now);
     if(sightKey!==boardKey) {
-      navigation={buildings:s.buildings};
+      navigation={buildings:s.buildings,mapSeed};
       const returns=new Set();
       for(const source of s.buildings) if(source.kind==='source') {
         for(let b=source;b&&b.kind!=='core';b=buildings.get(b.parent)) {
@@ -651,7 +659,7 @@ const World = (() => {
         }
       }
       for(const id of connectedAt.keys()) if(!returns.has(id)) connectedAt.delete(id);
-      routing=Circuits.plan(s.buildings,Sim.tile);
+      routing=Circuits.plan(s.buildings,tileAt);
       boardKey=sightKey;
     }
     // Keep the last complete board visible while routing a large expansion.
@@ -789,9 +797,10 @@ const World = (() => {
         ctx.fillStyle=b.hp/b.maxHp>.4?tint:'#ff4555';
         ctx.fillRect(x-r*.7,y+r*.7+1,r*1.4*b.hp/b.maxHp,3);
       }
-      if(b.offline&&u>25&&(!resource||showDetails)) {
+      if(u>25&&(resource?showDetails:b.offline)) {
         ctx.font='bold 11px Consolas,monospace';ctx.textAlign='center';ctx.fillStyle=tint;
-        ctx.fillText(tech?'◆ TECH':resource?`ϟ +${Sim.generators[b.model].output} E/s · OFFLINE`:'NO LINK',x,y+r*.66+15);
+        const rate=tech?'◆ +1 TECH/s':resource?`ϟ +${Sim.generators[b.model].output} E/s`:'NO LINK';
+        ctx.fillText(resource&&b.offline?rate+' · OFFLINE':rate,x,y+r*.66+15);
       }
     }
     combat(s,now,enemies);

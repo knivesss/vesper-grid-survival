@@ -2,6 +2,8 @@
 
 A browser-based tower defense game. The single-player game runs as a static site; multiplayer uses the included Node.js WebSocket server.
 
+Each new game or restart generates fresh terrain and resource locations around a safe starting area. Multiplayer pilots share the same map, even after reconnecting.
+
 ## Play on GitHub Pages
 
 Open the deployed site and choose **Start Game**. GitHub Pages serves the game files, so no build step or server installation is needed for single-player.
@@ -11,6 +13,8 @@ To enable Pages, open the repository's **Settings → Pages**, choose **Deploy f
 ## Run locally
 
 Open `index.html` in a browser and choose **Start Game**, or serve the files from any static web server.
+
+Press **H** or click **?** to open the Field Manual and hotkey list. The startup tutorial guides you through core placement, building a tower and starting the first wave. Toggle it with **T** or in **Settings**. Your preference is saved in this browser.
 
 Use the fast-forward button beside **Start wave** or **Pause** to cycle through 1x, 2x, 4x, and 8x. Only the host can change multiplayer speed. New runs start at 1x.
 

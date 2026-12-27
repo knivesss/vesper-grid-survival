@@ -15,7 +15,21 @@ function notice(text) {
   clearTimeout(toastTimeout);
   toastTimeout=setTimeout(()=>$('toast').hidden=true,2600);
 }
-const volumeControls=document.querySelectorAll('#audioSettings input');
+const tutorial=$('tutorial');
+try {
+  tutorial.checked=localStorage.getItem('vesper.tutorial')!=='off';
+} catch(error) {
+  console.warn('Cannot load tutorial preference',error);
+}
+tutorial.onchange=()=>{
+  try {
+    localStorage.setItem('vesper.tutorial',tutorial.checked?'on':'off');
+  } catch(error) {
+    console.warn('Cannot save tutorial preference',error);
+  }
+  if(state&&!state.lobby) update();
+};
+const volumeControls=document.querySelectorAll('#audioSettings input[type=range]');
 for(const button of document.querySelectorAll('.openSettings')) button.onclick=()=>{
   keys.clear();
   $('audioSettings').showModal();
@@ -126,7 +140,7 @@ function network(role) {
       x/=100;y/=100;
       return {id,x,y,kind,hp,maxHp,dx:prev?prev.x-x:0,dy:prev?prev.y-y:0};
     });
-    if(state && (packet.time<state.time || state.over&&!packet.over || packet.lobby&&!state.lobby)) resetView();
+    if(state && (packet.mapSeed!==state.mapSeed || packet.time<state.time || state.over&&!packet.over || packet.lobby&&!state.lobby)) resetView();
     state=packet;
     lastPacket=performance.now();
     consume();
@@ -380,6 +394,7 @@ function screens(p) {
     $('intro').hidden=true;$('lobby').hidden=false;
     $('settings').append($('profile'));
     show('profile');
+    closePanel('help');
     $('launch').hidden=!host();
     return;
   }
@@ -403,6 +418,26 @@ function screens(p) {
       if(type===coreType) b.click();
     }
   }
+}
+function startupHint(p,waiting) {
+  const hint=$('hint');
+  if(!tutorial.checked||state.running||!p.hp||lost||waiting||(placing!==null&&!Sim.isTower(placing))) {
+    delete hint.dataset.step;
+    return '';
+  }
+  if(phase==='deploy') {
+    hint.dataset.step='1';
+    return 'Choose a core below, then click flat ground inside the ring. Your core determines your first towers.';
+  }
+  const preview=placing===null?'':`${Sim.items[placing].name} / ${Sim.items[placing].cost} ${Sim.items[placing].type} / `;
+  if(!state.buildings.some(b=>b.owner===id&&!b.free&&Sim.isTower(b.kind))) {
+    hint.dataset.step='2';
+    if(preview) return preview+'Click inside the power outline near your core. Esc cancels.';
+    const tower=Sim.items[families.indexOf(p.type)*3].name;
+    return `${$('dock').hidden?'Press B to open Build. ':''}Select ${tower} in the build menu and click near your core, inside the power outline.`;
+  }
+  hint.dataset.step='3';
+  return (preview?preview+'Click to place or Esc to stop. ':'Hold Shift to check tower coverage. ')+(host()?'Choose Start wave when ready.':'The host starts the wave.');
 }
 function update() {
   syncSound();
@@ -435,8 +470,10 @@ function update() {
   }).join('')+`<span>Generic +${p.production-4}/s</span>`;
   $('tech').textContent=Math.floor(p.tech);
   $('slots').textContent=`${p.count||0}/${p.limit||0}`;
+  const waiting=state.online&&!state.online.includes(0)&&state.players[0].hp;
+  const guidance=startupHint(p,waiting);
   if(phase==='deploy') {
-    $('hint').textContent=`${coreType} Core / Choose a flat tile inside the survey ring`;
+    if(!lost) $('hint').textContent=guidance||`${coreType} Core / Choose a flat tile inside the survey ring`;
     return;
   }
   $('mode').textContent=state.running?`NEXT IN ${Math.ceil(state.nextWave-state.time)}s`:'SURVIVAL';
@@ -460,7 +497,8 @@ function update() {
     $('again').hidden=false;
     $('again').textContent='Watch';
   }
-  if(!lost) $('hint').textContent=state.online&&!state.online.includes(0)&&state.players[0].hp?'Host disconnected · Waiting for host':
+  if(!lost) $('hint').textContent=waiting?'Host disconnected · Waiting for host':
+    guidance?guidance:
     placing!==null?`${Sim.items[placing].name} ${placing==='transformer'?output+' '+Sim.ratio(state,id)+':1':''} / ${Sim.items[placing].cost} ${Sim.items[placing].type||p.type} / ${Sim.isWall(placing)?'R to rotate · ':''}Click to place · Esc to cancel`:
     p.energy<2&&state.running?'Low power · Connect more sources':'';
   if(!$('roster').hidden) {
@@ -530,6 +568,13 @@ onkeydown=e=>{
     return;
   }
   if(e.target.tagName==='INPUT'||!state||state.lobby) return;
+  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&$('summary').hidden) {
+    if(e.code==='KeyH') document.querySelector('[data-window="help"]').click();
+    if(e.code==='KeyT') {
+      tutorial.click();
+      notice(tutorial.checked?'Startup tutorial on':'Startup tutorial off');
+    }
+  }
   if(e.code==='KeyR'&&!e.repeat&&Sim.isWall(placing)) rotateWall();
   if(e.code==='Space') {e.preventDefault();home();}
   if(e.code==='Escape') {
@@ -541,8 +586,107 @@ onkeydown=e=>{
 };
 onkeyup=e=>keys.delete(e.code);
 onblur=()=>keys.clear();
+const sunset=$('sunset'),sky=sunset.getContext('2d');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let lastSunset=-Infinity;
+function drawSunset(now) {
+  const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio,1.5);
+  const width=Math.round(w*scale),height=Math.round(h*scale);
+  const t=reducedMotion.matches?0:now/1000;
+  if(sunset.width!==width||sunset.height!==height) {
+    sunset.width=width;sunset.height=height;
+    sky.setTransform(scale,0,0,scale,0,0);
+  } else if(t===lastSunset||Math.abs(t-lastSunset)<1/30) return;
+  lastSunset=t;
+  const horizon=h*.63,mid=w/2,r=Math.min(w*.125,h*.19);
+  const x=w*.205,y=horizon-Math.max(r*1.18,h*.21)+Math.sin(t*.35)*r*.04;
+  const dusk=sky.createLinearGradient(0,0,0,horizon);
+  dusk.addColorStop(0,'#040619');
+  dusk.addColorStop(.5,'#20104b');
+  dusk.addColorStop(.84,'#8f227c');
+  dusk.addColorStop(1,'#ff636d');
+  sky.fillStyle=dusk;
+  sky.fillRect(0,0,w,horizon);
+  for(let i=1;i<=180;i++) {
+    const size=i%13===0?2:1;
+    sky.fillStyle=`rgba(207,233,255,${.55+.35*Math.sin(i+t*1.5)})`;
+    sky.fillRect(w*(i*.618034%1),horizon*.84*(i*i*.414214%1),size,size);
+  }
+  const glow=sky.createRadialGradient(x,y,r*.8,x,y,r*2.35);
+  glow.addColorStop(0,'#ff623dbb');
+  glow.addColorStop(1,'#ff167000');
+  sky.fillStyle=glow;
+  sky.fillRect(0,0,w,horizon);
+  const sun=sky.createLinearGradient(0,y-r,0,y+r);
+  sun.addColorStop(0,'#fff998');
+  sun.addColorStop(.44,'#ff9744');
+  sun.addColorStop(1,'#ff168c');
+  sky.fillStyle=sun;
+  sky.save();
+  sky.beginPath();
+  sky.arc(x,y,r,0,Math.PI*2);
+  sky.clip();
+  sky.fillRect(x-r,y-r,2*r,r*.78);
+  for(let i=0;i<10;i++) sky.fillRect(x-r,y+r*(i*.125-.2),2*r,r*(.112-i*.009));
+  sky.restore();
+
+  // Connect successive ridgelines into a triangular wireframe.
+  let ridge=[];
+  for(let row=0;row<=6;row++) {
+    const next=[];
+    for(let i=-1;i<=41;i++) {
+      const u=(i+.21*Math.sin(i*71)+row*.12)/40;
+      const peak=.17+.64*Math.abs(2*u-1)+.2*Math.cos(u*31-1)+.12*Math.sin(i*47);
+      const valley=1-.52*Math.exp(-((u-.205)**2)/.009);
+      const altitude=peak*valley*(1-row/6)*(.31+.04*Math.sin(i*.7+t*.55+row*.5));
+      next.push([w*u,horizon-h*Math.max(0,altitude)]);
+    }
+    sky.beginPath();
+    sky.moveTo(-w*.05,horizon);
+    for(const point of next) sky.lineTo(...point);
+    sky.lineTo(w*1.05,horizon);
+    sky.fillStyle=row?'#100c30':'#29114b';
+    sky.fill();
+    sky.beginPath();
+    next.forEach((point,i)=>{
+      if(i) {sky.moveTo(...next[i-1]);sky.lineTo(...point);}
+      if(row) {
+        sky.moveTo(...ridge[i]);sky.lineTo(...point);
+        if(i) sky.lineTo(...ridge[i-1]);
+      }
+    });
+    sky.strokeStyle=row?`hsla(${302-row*18},100%,67%,.62)`:'#ff91db';
+    sky.stroke();
+    ridge=next;
+  }
+  const floor=sky.createLinearGradient(0,horizon,0,h);
+  floor.addColorStop(0,'#462066');
+  floor.addColorStop(.18,'#130f36');
+  floor.addColorStop(1,'#040719');
+  sky.fillStyle=floor;
+  sky.fillRect(0,horizon,w,h-horizon);
+  sky.beginPath();
+  for(let i=-36;i<=36;i++) {
+    sky.moveTo(mid+i*w*.015,horizon);
+    sky.lineTo(mid+i*w*.125,h);
+  }
+  for(let i=0;i<16;i++) {
+    const depth=(i+t*.95%1)/16;
+    const line=horizon+(h-horizon)*(Math.exp(depth*2.1)-1)/(Math.exp(2.1)-1);
+    sky.moveTo(0,line);sky.lineTo(w,line);
+  }
+  const grid=sky.createLinearGradient(0,horizon,0,h);
+  grid.addColorStop(0,'#ff76eb');
+  grid.addColorStop(.18,'#3981fa');
+  grid.addColorStop(1,'#32faff');
+  sky.strokeStyle=grid;
+  sky.stroke();
+  sky.fillStyle='#ffb6fb';
+  sky.fillRect(0,horizon,w,1.5);
+}
 let prev=performance.now(),elapsed=0,lastUI=0;
 function loop(now) {
+  if(!$('menu').hidden) drawSunset(now);
   const dt=Math.min(250,now-prev);
   prev=now;
   if(state&&!lost&&!state.lobby) {
@@ -568,7 +712,6 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
-for(const type of ['Arc','Laser','Void']) $('art').append(thumbnail('core',type));
 $('solo').onclick=()=>{
   state=Sim.create();
   Sim.join(state,'Pilot 1','#42ffef');
